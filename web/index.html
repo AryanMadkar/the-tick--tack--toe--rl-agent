@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon Noughts: Fight The Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f6f4ee;
+        --paper: #fffdf8;
+        --ink: #1f2430;
+        --accent-a: #ff5a36;
+        --accent-b: #00a7a0;
+        --accent-c: #ffd166;
+        --line: #201f2d;
+        --win: #1aa354;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 15% 20%, rgba(255, 90, 54, 0.2), transparent 28%),
+          radial-gradient(circle at 85% 15%, rgba(0, 167, 160, 0.18), transparent 32%),
+          radial-gradient(circle at 75% 80%, rgba(255, 209, 102, 0.2), transparent 28%),
+          linear-gradient(120deg, #fefaf0, #f5f7ff 55%, #f8fff8);
+        display: grid;
+        place-items: center;
+        padding: 18px;
+      }
+
+      .blob {
+        position: fixed;
+        filter: blur(34px);
+        opacity: 0.35;
+        pointer-events: none;
+        z-index: 0;
+        animation: drift 9s ease-in-out infinite alternate;
+      }
+      .blob.one { width: 220px; height: 220px; background: #ff6f59; top: -40px; left: -40px; }
+      .blob.two { width: 260px; height: 260px; background: #00a7a0; right: -80px; top: 25%; animation-delay: 1.2s; }
+      .blob.three { width: 200px; height: 200px; background: #ffd166; left: 15%; bottom: -60px; animation-delay: 2.2s; }
+
+      @keyframes drift {
+        from { transform: translateY(0) translateX(0) scale(1); }
+        to { transform: translateY(-16px) translateX(12px) scale(1.06); }
+      }
+
+      .app {
+        width: min(920px, 100%);
+        background: var(--paper);
+        border: 3px solid var(--line);
+        border-radius: 28px;
+        box-shadow: 12px 12px 0 #1f24304d;
+        padding: 24px;
+        position: relative;
+        z-index: 1;
+        animation: pop 500ms ease;
+      }
+
+      @keyframes pop {
+        from { opacity: 0; transform: translateY(8px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Bebas Neue", sans-serif;
+        letter-spacing: 1.2px;
+        font-size: clamp(2.1rem, 3vw, 2.8rem);
+        line-height: 1;
+      }
+
+      .sub {
+        margin-top: 4px;
+        font-size: 0.98rem;
+        opacity: 0.9;
+      }
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .pill {
+        border: 2px solid var(--line);
+        background: #fff;
+        border-radius: 100px;
+        padding: 7px;
+        display: inline-flex;
+        gap: 8px;
+      }
+
+      .pill button {
+        border: 0;
+        background: transparent;
+        font-weight: 700;
+        padding: 8px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .pill button.active {
+        background: var(--line);
+        color: #fff;
+      }
+
+      .cta {
+        border: 2px solid var(--line);
+        background: linear-gradient(135deg, var(--accent-a), #ff8a42);
+        color: #fff;
+        font-weight: 700;
+        border-radius: 12px;
+        padding: 10px 14px;
+        cursor: pointer;
+        transition: transform 120ms ease;
+      }
+      .cta:hover { transform: translateY(-1px); }
+
+      .grid-wrap {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .board {
+        width: min(520px, 100%);
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .cell {
+        aspect-ratio: 1 / 1;
+        border: 3px solid var(--line);
+        border-radius: 18px;
+        background: #fff;
+        font-size: clamp(2rem, 8vw, 4rem);
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+        box-shadow: 0 0 0 0 #1f24303a;
+      }
+
+      .cell:hover:enabled {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 0 0 #1f24303a;
+      }
+
+      .cell:disabled {
+        cursor: not-allowed;
+        opacity: 0.88;
+      }
+
+      .cell.x { color: var(--accent-a); }
+      .cell.o { color: var(--accent-b); }
+
+      .status {
+        border: 2px dashed var(--line);
+        border-radius: 14px;
+        padding: 12px;
+        background: #fff;
+        text-align: center;
+        font-weight: 600;
+      }
+
+      .status.win { border-style: solid; border-color: var(--win); color: var(--win); }
+
+      .meta {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .card {
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        padding: 10px;
+        background: #fff;
+      }
+
+      .k { font-size: 0.78rem; text-transform: uppercase; opacity: 0.7; }
+      .v { font-size: 1.3rem; font-weight: 700; }
+
+      @media (max-width: 720px) {
+        .app { padding: 16px; border-radius: 20px; }
+        .meta { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="blob one"></div>
+    <div class="blob two"></div>
+    <div class="blob three"></div>
+
+    <main class="app">
+      <section class="top">
+        <div>
+          <h1>Neon Noughts</h1>
+          <div class="sub">Fight your trained RL agent from <code>model.json</code></div>
+        </div>
+        <div class="controls">
+          <div class="pill">
+            <button id="pick-x" class="active" type="button">Play as X</button>
+            <button id="pick-o" type="button">Play as O</button>
+          </div>
+          <button id="new-game" class="cta" type="button">New Match</button>
+        </div>
+      </section>
+
+      <section class="grid-wrap">
+        <div id="status" class="status">Loading agent...</div>
+        <div id="board" class="board" aria-label="tic tac toe board"></div>
+        <div class="meta">
+          <div class="card"><div class="k">You</div><div id="you" class="v">X</div></div>
+          <div class="card"><div class="k">Agent</div><div id="agent" class="v">O</div></div>
+          <div class="card"><div class="k">Last Agent Move</div><div id="last" class="v">-</div></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const X = 1;
+      const O = -1;
+      const E = 0;
+
+      const boardEl = document.getElementById("board");
+      const statusEl = document.getElementById("status");
+      const youEl = document.getElementById("you");
+      const agentEl = document.getElementById("agent");
+      const lastEl = document.getElementById("last");
+      const pickX = document.getElementById("pick-x");
+      const pickO = document.getElementById("pick-o");
+      const newBtn = document.getElementById("new-game");
+
+      let board = Array(9).fill(E);
+      let human = X;
+      let busy = false;
+      let ended = false;
+
+      function symbol(v) {
+        if (v === X) return "X";
+        if (v === O) return "O";
+        return "";
+      }
+
+      function setStatus(msg, win = false) {
+        statusEl.textContent = msg;
+        statusEl.classList.toggle("win", win);
+      }
+
+      function renderBoard() {
+        boardEl.innerHTML = "";
+        board.forEach((v, i) => {
+          const btn = document.createElement("button");
+          btn.className = "cell";
+          if (v === X) btn.classList.add("x");
+          if (v === O) btn.classList.add("o");
+          btn.textContent = symbol(v);
+          btn.disabled = busy || ended || v !== E;
+          btn.addEventListener("click", () => play(i));
+          boardEl.appendChild(btn);
+        });
+      }
+
+      function syncMeta() {
+        youEl.textContent = human === X ? "X" : "O";
+        agentEl.textContent = human === X ? "O" : "X";
+      }
+
+      function setPlayer(p) {
+        human = p;
+        pickX.classList.toggle("active", human === X);
+        pickO.classList.toggle("active", human === O);
+        syncMeta();
+      }
+
+      async function newGame() {
+        busy = true;
+        ended = false;
+        setStatus("Booting arena...");
+        renderBoard();
+        lastEl.textContent = "-";
+
+        try {
+          const r = await fetch("/api/new", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ human: human === X ? "X" : "O" }),
+          });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.error || "failed to start game");
+
+          board = data.board;
+          if (typeof data.agentMove === "number") {
+            lastEl.textContent = String(data.agentMove);
+          }
+          setStatus("Your move.");
+          renderBoard();
+        } catch (err) {
+          setStatus(`Error: ${err.message}`);
+        } finally {
+          busy = false;
+          renderBoard();
+        }
+      }
+
+      async function play(move) {
+        if (busy || ended || board[move] !== E) return;
+
+        busy = true;
+        setStatus("Agent is thinking...");
+        renderBoard();
+
+        try {
+          const r = await fetch("/api/move", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ board, move, human }),
+          });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.error || "move failed");
+
+          board = data.board;
+          if (typeof data.agentMove === "number") {
+            lastEl.textContent = String(data.agentMove);
+          }
+
+          if (data.winner === human) {
+            ended = true;
+            setStatus("You win. Clean execution.", true);
+          } else if (data.winner === -human) {
+            ended = true;
+            setStatus("Agent wins this round.");
+          } else if (data.draw) {
+            ended = true;
+            setStatus("Draw. Nobody blinks.");
+          } else {
+            setStatus("Your move.");
+          }
+        } catch (err) {
+          setStatus(`Error: ${err.message}`);
+        } finally {
+          busy = false;
+          renderBoard();
+        }
+      }
+
+      pickX.addEventListener("click", () => setPlayer(X));
+      pickO.addEventListener("click", () => setPlayer(O));
+      newBtn.addEventListener("click", newGame);
+
+      setPlayer(X);
+      renderBoard();
+      newGame();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+# Git and editor
+.git
+.gitignore
+.vscode
+.idea
+
+# Build/test artifacts
+xo-rl
+*.out
+*.test
+coverage*
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs and runtime files
+*.log
+*.tmp
+
+# Local env
+.env
+.env.*
+
+# Node deps (if added later)
+node_modules

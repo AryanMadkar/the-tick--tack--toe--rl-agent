@@ -1,0 +1,14 @@
+services:
+  tiktaktoe-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tiktaktoe-agent:latest
+    container_name: tiktaktoe-agent
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      MODEL_PATH: "/app/model.json"
+      AGENT_DELAY_MS: "500"
+    restart: unless-stopped
